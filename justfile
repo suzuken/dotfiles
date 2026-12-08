@@ -17,3 +17,7 @@ check:
 # Scan committed history (what's actually pushable).
 check-history:
     gitleaks detect --config .gitleaks.toml --redact --no-banner -v
+
+# Run the shell tests (Claude Code hook scripts).
+test:
+    bash tests/guard-bash.test.sh

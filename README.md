@@ -45,6 +45,26 @@ pre-push hook
 （`~/.config/gitleaks/company.toml`）を優先し、無ければ repo 同梱の汎用
 `.gitleaks.toml` にフォールバックします。bypass は `git push --no-verify`。
 
+Claude Code hooks
+=================
+
+`dot_claude/hooks/executable_guard-bash.sh` は `~/.claude/hooks/guard-bash.sh` に配置される
+PreToolUse hook です。Bash ツールの実行前にコマンドを見て、事故につながる次のものを止めます
+（exit 2 と代わりの打ち方を stderr に出す）。想定外の入力や gh の失敗では何もせず通します。
+
+* `bunx biome` / `bunx @biomejs/biome`（古い版を使い検証が偽陽性になる）
+* `:refs/heads/` を含む refspec の無い `git push`
+* 引数なしの `git stash`、`git stash pop`、`-m` の無い `git stash push` / `save`
+* 子 PR を持つブランチへの `gh pr merge --delete-branch`
+
+`~/.claude/settings.json` に次を足すと有効になります。
+
+```json
+{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"~/.claude/hooks/guard-bash.sh"}]}]}}
+```
+
+テストは `just test`（`tests/guard-bash.test.sh`。chezmoi では配布されません）。
+
 Prerequisite
 ============
 
