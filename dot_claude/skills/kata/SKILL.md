@@ -72,6 +72,23 @@ disable-model-invocation: true
 - 独立した見方がほしいとき（レビュー、仕様との照合）は、自分の結論を渡さず、成果物と仕様だけを渡す
 - 長い作業では、区切りごとに新しい subagent に仕様と照合させる
 
+## pstack の部品
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) の plugin（`pstack@cursor-plugins`）が入っていれば、型の手順から次の部品を呼ぶ。入っていなければ飛ばす。
+
+- 呼び方：pstack の skill の多くは Skill ツールから呼べない。`~/.claude/plugins/cache/cursor-plugins/pstack/<版>/skills/<名前>/SKILL.md` を Read して従う。最初に同じ版の `docs/harness/claude-code.md` を読み、Cursor の名前を読み替える。モデルの配分は `~/.claude/rules/pstack-models.md` に従う
+- 入口は kata のままにする。`pstack:poteto-mode` は使わない
+- `technical-writing`、`unslop`、`no-prose` は英語の文章向けなので、日本語の文書には使わない。日本語は `japanese-tech-writing` に従う
+- リポジトリの CLAUDE.md が、残すコメントの例外や文章の規約を定めていれば、それを pstack の skill と subagent に渡す。pstack の既定より優先する
+
+| 型 | 手順 | 部品 |
+|---|---|---|
+| `investigate` | 経緯や設計判断を問われたとき | `why`（実行時の挙動なら `how`） |
+| `design` | 型とシグネチャを決めるとき | `architect` |
+| `design` | 選択肢を示す前 | `interrogate`（案を壊しにいく） |
+| `refactor`、`feature`、`bug-fix` | `ship` に進む前 | `no-comments`（diff にだけかける） |
+| `retro` | 同じ誤りを構造にするとき | `correct` |
+
 ## 返答
 
 - 日本語で、`japanese-tech-writing` に従って書く
