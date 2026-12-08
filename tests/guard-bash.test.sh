@@ -131,6 +131,24 @@ check 0 'gh pr merge 5 --auto' children
 check 0 'gh pr view 5' children
 check 0 'echo "gh pr merge 5 -d"' children
 
+# --- heredoc bodies are not scanned ---
+nl=$'\n'
+body="git push origin main${nl}git stash${nl}bunx biome check${nl}gh pr merge 1 -d"
+check 0 "cat > f <<EOF${nl}${body}${nl}EOF" children
+check 0 "cat > f <<'EOF'${nl}${body}${nl}EOF" children
+check 0 "cat > f <<\"EOF\"${nl}${body}${nl}EOF" children
+check 0 "cat > f <<-EOF${nl}${body}${nl}	EOF" children
+check 0 "gh pr create --body-file - <<EOF${nl}${body}${nl}EOF" children
+check 0 "cat <<A > f${nl}git push${nl}A${nl}echo done"
+check 2 "cat > f <<EOF${nl}text${nl}EOF${nl}git push origin main"
+check 2 "cat > f <<'EOF'${nl}${body}${nl}EOF${nl}bunx biome check"
+check 2 "git push origin main <<EOF${nl}text${nl}EOF"
+check 2 "cat <<EOF && git stash${nl}body${nl}EOF"
+check 0 "git commit -m 'a <<EOF' && echo ok"
+
+check 2 "cat <<< word${nl}git push origin main"
+check 0 "cat <<< word && echo ok"
+
 # stub bookkeeping: PR number / --repo / current-branch forms reach gh
 check 2 'gh pr merge 5 -d -R o/r' children
 grep -q 'pr view 5' "$GH_STUB_LOG" && grep -q -- '-R o/r' "$GH_STUB_LOG" \

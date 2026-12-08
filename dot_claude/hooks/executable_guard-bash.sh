@@ -8,7 +8,7 @@
 # Anything unexpected (unreadable JSON, gh failure) fails open (exit 0).
 # Needs only bash (3.2 ok) and jq; gh for rule 4.
 # Limitation: tokenizing is naive (quotes, && ; || | & newline, subshell
-# parens); heredoc bodies are scanned like ordinary commands.
+# parens). Heredoc bodies (<<WORD, <<-WORD, quoted or not) are skipped.
 
 input="$(cat)"
 command -v jq >/dev/null 2>&1 || exit 0
@@ -189,6 +189,53 @@ end_seg() {
   SEG=()
 }
 
+# Heredocs: delimiters seen on the current line; bodies are skipped at the newline.
+HD_WORDS=()
+HD_DASH=()
+
+# Parse the delimiter after "<<" (i points at the second "<"); advances i.
+read_heredoc_word() {
+  local dash=0 w="" q="" ch
+  i=$((i + 1))
+  if [ "${cmd:$((i + 1)):1}" = "-" ]; then dash=1; i=$((i + 1)); fi
+  i=$((i + 1))
+  while [ "${cmd:$i:1}" = " " ] || [ "${cmd:$i:1}" = $'\t' ]; do i=$((i + 1)); done
+  while [ "$i" -lt "$len" ]; do
+    ch="${cmd:$i:1}"
+    if [ -n "$q" ]; then
+      if [ "$ch" = "$q" ]; then q=""; else w="$w$ch"; fi
+    else
+      case "$ch" in
+        "'" | '"') q="$ch" ;;
+        ' ' | $'\t' | $'\n' | ';' | '&' | '|' | '(' | ')' | '<' | '>') break ;;
+        "\\") ;;
+        *) w="$w$ch" ;;
+      esac
+    fi
+    i=$((i + 1))
+  done
+  i=$((i - 1))
+  HD_WORDS[${#HD_WORDS[@]}]="$w"
+  HD_DASH[${#HD_DASH[@]}]="$dash"
+}
+
+# i points at a newline; advance i to the end of each pending heredoc body.
+skip_heredoc_bodies() {
+  local n=${#HD_WORDS[@]} k=0 line
+  while [ "$k" -lt "$n" ]; do
+    while [ "$i" -lt "$len" ]; do
+      rest="${cmd:$((i + 1))}"
+      line="${rest%%$'\n'*}"
+      i=$((i + 1 + ${#line}))
+      [ "${HD_DASH[$k]}" = 1 ] && while [ "${line#$'\t'}" != "$line" ]; do line="${line#$'\t'}"; done
+      [ "$line" = "${HD_WORDS[$k]}" ] && break
+    done
+    k=$((k + 1))
+  done
+  HD_WORDS=()
+  HD_DASH=()
+}
+
 len=${#cmd}
 i=0
 quote=""
@@ -210,7 +257,17 @@ while [ "$i" -lt "$len" ]; do
       '"') quote='"'; have_tok=1 ;;
       "\\") i=$((i + 1)); tok="$tok${cmd:$i:1}"; have_tok=1 ;;
       ' ' | $'\t') flush_tok ;;
-      ';' | '&' | '|' | $'\n' | '(' | ')' | '`') end_seg ;;
+      '<')
+        if [ "${cmd:$((i + 1)):1}" = "<" ] && [ "${cmd:$((i + 2)):1}" != "<" ] &&
+           { [ "$i" = 0 ] || [ "${cmd:$((i - 1)):1}" != "<" ]; }; then
+          flush_tok; read_heredoc_word
+        else
+          tok="$tok$c"; have_tok=1
+        fi ;;
+      $'\n')
+        end_seg
+        [ "${#HD_WORDS[@]}" -gt 0 ] && skip_heredoc_bodies ;;
+      ';' | '&' | '|' | '(' | ')' | '`') end_seg ;;
       *) tok="$tok$c"; have_tok=1 ;;
     esac
   fi
