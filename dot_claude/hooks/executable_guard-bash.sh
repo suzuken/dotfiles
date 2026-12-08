@@ -129,8 +129,8 @@ check_gh_merge() {
   head="$(printf '%s' "$view" | jq -r '.headRefName // empty' 2>/dev/null)"
   base="$(printf '%s' "$view" | jq -r '.baseRefName // empty' 2>/dev/null)"
   if [ -z "$repo" ]; then
-    # url is https://<host>/<owner>/<repo>/pull/<n>; gh pr view has no base-repo field
-    repo="$(printf '%s' "$view" | jq -r '.url // empty | split("/") | if length >= 5 then "\(.[3])/\(.[4])" else empty end' 2>/dev/null)"
+    # url is https://<host>[/prefix]/<owner>/<repo>/pull/<n>; gh pr view has no base-repo field
+    repo="$(printf '%s' "$view" | jq -r '.url // empty | sub("/pull/[0-9]+$"; "") | split("/") | if length >= 5 then "\(.[-2])/\(.[-1])" else empty end' 2>/dev/null)"
     [ -n "$repo" ] && rarg=(-R "$repo")
   fi
   [ -n "$head" ] || { echo "guard-bash: warning: could not read the PR head branch; skipping the stacked-PR check." >&2; return 0; }
