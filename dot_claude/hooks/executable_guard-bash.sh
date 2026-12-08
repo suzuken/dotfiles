@@ -122,14 +122,15 @@ check_gh_merge() {
   local rarg=()
   [ -n "$repo" ] && rarg=(-R "$repo")
   local view head base
-  view="$(gh pr view ${pr:+"$pr"} --json headRefName,baseRefName,baseRepository "${rarg[@]+"${rarg[@]}"}" 2>/dev/null)" || {
+  view="$(gh pr view ${pr:+"$pr"} --json headRefName,baseRefName,url "${rarg[@]+"${rarg[@]}"}" 2>/dev/null)" || {
     echo "guard-bash: warning: could not look up the PR with gh; skipping the stacked-PR check." >&2
     return 0
   }
   head="$(printf '%s' "$view" | jq -r '.headRefName // empty' 2>/dev/null)"
   base="$(printf '%s' "$view" | jq -r '.baseRefName // empty' 2>/dev/null)"
   if [ -z "$repo" ]; then
-    repo="$(printf '%s' "$view" | jq -r '.baseRepository.nameWithOwner // empty' 2>/dev/null)"
+    # url is https://<host>/<owner>/<repo>/pull/<n>; gh pr view has no base-repo field
+    repo="$(printf '%s' "$view" | jq -r '.url // empty | split("/") | if length >= 5 then "\(.[3])/\(.[4])" else empty end' 2>/dev/null)"
     [ -n "$repo" ] && rarg=(-R "$repo")
   fi
   [ -n "$head" ] || { echo "guard-bash: warning: could not read the PR head branch; skipping the stacked-PR check." >&2; return 0; }

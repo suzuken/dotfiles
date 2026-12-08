@@ -20,7 +20,11 @@ case "$GH_STUB_MODE" in
 esac
 case "$1 $2" in
   "pr view")
-    echo '{"headRefName":"parent-branch","baseRefName":"main","baseRepository":{"name":"r","nameWithOwner":"o/r"}}' ;;
+    # Like real gh, reject JSON fields that `gh pr view` does not have.
+    case "$*" in
+      *baseRepository*) echo 'Unknown JSON field: "baseRepository"' >&2; exit 1 ;;
+    esac
+    echo '{"headRefName":"parent-branch","baseRefName":"main","url":"https://github.com/o/r/pull/11"}' ;;
   "pr list")
     if [ "$GH_STUB_MODE" = children ]; then
       echo '[{"number":12,"url":"https://example.com/o/r/pull/12"},{"number":13,"url":"https://example.com/o/r/pull/13"}]'
