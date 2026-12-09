@@ -45,6 +45,21 @@ pre-push hook
 （`~/.config/gitleaks/company.toml`）を優先し、無ければ repo 同梱の汎用
 `.gitleaks.toml` にフォールバックします。bypass は `git push --no-verify`。
 
+Claude Code plugin (kata)
+=========================
+
+`dot_claude/skills` の `kata` と、kata が呼ぶ skill と agents を、Claude Code on the web で
+使えるように plugin marketplace として公開しています（クラウドでは `~/.claude` が同期されないため）。
+
+* marketplace は `.claude-plugin/marketplace.json`、plugin は `plugins/kata/`。
+  `plugins/kata/skills/*` と `plugins/kata/agents` は `dot_claude/` への symlink で、中身は持たない。
+  インストール時に symlink の先がコピーされる。
+* plugin の版は git の commit で決まる（`plugin.json` に `version` を書かない）。
+  push すれば次の更新で届く。
+* 手元では plugin を有効にしない。`~/.claude/skills/kata`（`/kata`）と重なるため。
+* `plugins/` は `.chezmoiignore` で chezmoi の対象から外している。
+* 束ねる skill を増やすときは、`plugins/kata/skills/` に symlink を足す。
+
 Prerequisite
 ============
 
